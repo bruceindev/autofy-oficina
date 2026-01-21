@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Wrench } from "lucide-react"
+import { Wrench, AlertCircle } from "lucide-react"
 
 interface LoginProps {
   onLogin: () => void
@@ -12,11 +12,40 @@ interface LoginProps {
 export function Login({ onLogin }: LoginProps) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [error, setError] = useState("")
+  const [isLoading, setIsLoading] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Simulação de login - sempre permite acesso
-    onLogin()
+    setError("")
+    
+    // Validação básica - mais permissiva
+    if (!email.trim()) {
+      setError("Por favor, insira seu email")
+      return
+    }
+    
+    if (!password.trim()) {
+      setError("Por favor, insira sua senha")
+      return
+    }
+
+    try {
+      setIsLoading(true)
+      console.log("Tentando fazer login com:", { email, passwordLength: password.length })
+      
+      // Simulação de login - sempre permite acesso
+      // Adiciona um pequeno delay para simular requisição
+      await new Promise(resolve => setTimeout(resolve, 300))
+      
+      console.log("Login bem-sucedido, chamando onLogin()")
+      onLogin()
+    } catch (err) {
+      console.error("Erro no login:", err)
+      setError("Erro ao fazer login. Tente novamente.")
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -35,6 +64,12 @@ export function Login({ onLogin }: LoginProps) {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <div className="flex items-center gap-2 p-3 rounded-md bg-destructive/10 text-destructive text-sm border border-destructive/20">
+                <AlertCircle className="h-4 w-4" />
+                <span>{error}</span>
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -42,8 +77,12 @@ export function Login({ onLogin }: LoginProps) {
                 type="email"
                 placeholder="seu@email.com"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  setError("")
+                }}
                 required
+                disabled={isLoading}
               />
             </div>
             <div className="space-y-2">
@@ -53,12 +92,16 @@ export function Login({ onLogin }: LoginProps) {
                 type="password"
                 placeholder="••••••••"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value)
+                  setError("")
+                }}
                 required
+                disabled={isLoading}
               />
             </div>
-            <Button type="submit" className="w-full">
-              Entrar
+            <Button type="submit" className="w-full" disabled={isLoading}>
+              {isLoading ? "Entrando..." : "Entrar"}
             </Button>
             <p className="text-xs text-center text-muted-foreground mt-4">
               Sistema em desenvolvimento - qualquer credencial funciona
