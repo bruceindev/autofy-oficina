@@ -17,7 +17,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import type { Servico, ServicoFormData } from "@/types"
+import type { Servico, ServicoFormData, Pendencia } from "@/types"
+import { X, Check, Plus } from "lucide-react"
 
 interface ServicoFormProps {
   open: boolean
@@ -62,6 +63,8 @@ export function ServicoForm({
     observacoes: "",
     data: new Date().toISOString().split("T")[0],
   })
+  const [pendencias, setPendencias] = useState<Pendencia[]>([])
+  const [novaPendencia, setNovaPendencia] = useState("")
 
   useEffect(() => {
     if (servico) {
@@ -75,6 +78,7 @@ export function ServicoForm({
         observacoes: servico.observacoes,
         data: servico.data.toISOString().split("T")[0],
       })
+      setPendencias(servico.pendencias || [])
     } else {
       setFormData({
         carro: "",
@@ -86,7 +90,9 @@ export function ServicoForm({
         observacoes: "",
         data: new Date().toISOString().split("T")[0],
       })
+      setPendencias([])
     }
+    setNovaPendencia("")
   }, [servico, open])
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -99,9 +105,34 @@ export function ServicoForm({
       quantidadePecas: parseInt(formData.quantidadePecas) || 0,
       despesas: parseFloat(formData.despesas) || 0,
       observacoes: formData.observacoes,
+      pendencias: pendencias,
       data: new Date(formData.data),
     })
     onOpenChange(false)
+  }
+
+  const adicionarPendencia = () => {
+    if (novaPendencia.trim()) {
+      const nova: Pendencia = {
+        id: Date.now().toString(),
+        descricao: novaPendencia.trim(),
+        concluida: false,
+      }
+      setPendencias([...pendencias, nova])
+      setNovaPendencia("")
+    }
+  }
+
+  const togglePendencia = (id: string) => {
+    setPendencias(
+      pendencias.map((p) =>
+        p.id === id ? { ...p, concluida: !p.concluida } : p
+      )
+    )
+  }
+
+  const removerPendencia = (id: string) => {
+    setPendencias(pendencias.filter((p) => p.id !== id))
   }
 
   return (
@@ -230,16 +261,80 @@ export function ServicoForm({
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="data">Data</Label>
-            <Input
-              id="data"
-              type="date"
-              value={formData.data}
-              onChange={(e) =>
-                setFormData({ ...formData, data: e.target.value })
-              }
-              required
-            />
+            <Label>Pendências</Label>
+            <div className="space-y-2 border rounded-md p-4 bg-muted/50">
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Ex: Polir, Trocar roda, Lavar..."
+                  value={novaPendencia}
+                  onChange={(e) => setNovaPendencia(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault()
+                      adicionarPendencia()
+                    }
+                  }}
+                />
+                <Button
+                  type="button"
+                  onClick={adicionarPendencia}
+                  disabled={!novaPendencia.trim()}
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+              {pendencias.length > 0 && (
+                <div className="space-y-2 mt-3">
+                  {pendencias.map((pendencia) => (
+                    <div
+                      key={pendencia.id}
+                      className={`flex items-center gap-2 p-2 rounded-md border ${
+                        pendencia.concluida
+                          ? "bg-muted opacity-60"
+                          : "bg-background"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => togglePendencia(pendencia.id)}
+                        className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
+                          pendencia.concluida
+                            ? "bg-primary border-primary"
+                            : "border-input hover:border-primary"
+                        }`}
+                      >
+                        {pendencia.concluida && (
+                          <Check className="h-3 w-3 text-primary-foreground" />
+                        )}
+                      </button>
+                      <span
+                        className={`flex-1 text-sm ${
+                          pendencia.concluida
+                            ? "line-through text-muted-foreground"
+                            : ""
+                        }`}
+                      >
+                        {pendencia.descricao}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removerPendencia(pendencia.id)}
+                        className="h-6 w-6 p-0"
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {pendencias.length === 0 && (
+                <p className="text-sm text-muted-foreground text-center py-2">
+                  Nenhuma pendência adicionada
+                </p>
+              )}
+            </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="observacoes">Observações</Label>

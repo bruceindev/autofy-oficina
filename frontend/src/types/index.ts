@@ -1,3 +1,9 @@
+export type Pendencia = {
+  id: string
+  descricao: string
+  concluida: boolean
+}
+
 export type Servico = {
   id: string
   carro: string
@@ -7,6 +13,7 @@ export type Servico = {
   quantidadePecas: number
   despesas: number
   observacoes: string
+  pendencias: Pendencia[]
   data: Date
 }
 

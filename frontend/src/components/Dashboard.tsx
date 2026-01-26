@@ -19,6 +19,8 @@ import {
   TrendingUp,
   TrendingDown,
   ArrowUpDown,
+  AlertCircle,
+  CheckCircle2,
 } from "lucide-react"
 
 interface DashboardProps {
@@ -211,6 +213,56 @@ export function Dashboard({
           )}
         </div>
 
+        {/* Pendências Pendentes */}
+        {(() => {
+          const todasPendenciasPendentes = filteredServicos
+            .flatMap((s) =>
+              (s.pendencias || [])
+                .filter((p) => !p.concluida)
+                .map((p) => ({
+                  ...p,
+                  servicoId: s.id,
+                  carro: s.carro,
+                  cliente: s.cliente,
+                }))
+            )
+            .filter(Boolean)
+
+          if (todasPendenciasPendentes.length === 0) return null
+
+          return (
+            <Card className="border-primary/50">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <AlertCircle className="h-5 w-5 text-primary" />
+                  Pendências Pendentes ({todasPendenciasPendentes.length})
+                </CardTitle>
+                <CardDescription>
+                  Tarefas que ainda precisam ser concluídas
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {todasPendenciasPendentes.map((pendencia) => (
+                    <div
+                      key={`${pendencia.servicoId}-${pendencia.id}`}
+                      className="flex items-start gap-3 p-3 rounded-md border bg-card"
+                    >
+                      <AlertCircle className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium">{pendencia.descricao}</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {pendencia.carro} - {pendencia.cliente}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )
+        })()}
+
         {/* Services Table */}
         <Card>
           <CardHeader>
@@ -245,6 +297,13 @@ export function Dashboard({
                   <TableBody>
                     {filteredServicos.map((servico) => {
                       const lucro = servico.valor - (servico.despesas || 0)
+                      const pendenciasPendentes =
+                        servico.pendencias?.filter((p) => !p.concluida) || []
+                      const totalPendencias = servico.pendencias?.length || 0
+                      const pendenciasConcluidas =
+                        servico.pendencias?.filter((p) => p.concluida).length ||
+                        0
+
                       return (
                         <TableRow key={servico.id}>
                           <TableCell>{formatDate(servico.data)}</TableCell>
@@ -255,6 +314,33 @@ export function Dashboard({
                           <TableCell>{servico.tipoServico}</TableCell>
                           <TableCell className="text-center">
                             {servico.quantidadePecas || 0}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {totalPendencias > 0 ? (
+                              <div className="flex flex-col items-center gap-1">
+                                <div className="flex items-center gap-1">
+                                  {pendenciasPendentes.length > 0 ? (
+                                    <AlertCircle className="h-4 w-4 text-destructive" />
+                                  ) : (
+                                    <CheckCircle2 className="h-4 w-4 text-primary" />
+                                  )}
+                                  <span className="text-xs font-medium">
+                                    {pendenciasPendentes.length}/{totalPendencias}
+                                  </span>
+                                </div>
+                                {pendenciasPendentes.length > 0 && (
+                                  <div className="text-xs text-muted-foreground max-w-[150px] truncate" title={pendenciasPendentes.map(p => p.descricao).join(", ")}>
+                                    {pendenciasPendentes
+                                      .map((p) => p.descricao)
+                                      .join(", ")}
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">
+                                Nenhuma
+                              </span>
+                            )}
                           </TableCell>
                           <TableCell className="text-right">
                             {formatCurrency(servico.valor)}

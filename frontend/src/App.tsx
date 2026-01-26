@@ -24,6 +24,7 @@ function App() {
             data: new Date(s.data),
             quantidadePecas: s.quantidadePecas || 0,
             despesas: s.despesas || 0,
+            pendencias: s.pendencias || [],
           }))
         )
       } catch (e) {
